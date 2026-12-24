@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Langit Al-Qamar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <main class="stage-frame" aria-label="Area permainan Langit Al-Qamar">
+      <canvas id="gameCanvas" tabindex="0" aria-label="Kanvas permainan Langit Al-Qamar"></canvas>
+
+      <!-- Minimal In-Game HUD -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-pill" title="Nyawa">
+            <span id="heartsDisplay" class="hearts" aria-label="Sisa nyawa"></span>
+          </div>
+          <div class="hud-pill" title="Bola Cahaya">
+            <svg class="hud-icon icon-orb" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z" fill="currentColor" />
+            </svg>
+            <span id="orbCounter" class="hud-value">0 / 0</span>
+          </div>
+          <div class="hud-pill hud-gravity" title="Muatan Balik Gravitasi">
+            <svg id="gravityIcon" class="hud-icon icon-gravity" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 1 0 8.5 11.9A7.2 7.2 0 1 1 12 3Z" fill="currentColor" />
+            </svg>
+            <span id="gravityText" class="hud-label">Gravitasi ↓</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <span id="levelBadge" class="level-badge">Level 1 · Halaman Senja</span>
+        </div>
+
+        <div class="hud-right">
+          <button id="btnMute" class="icon-btn" type="button" aria-label="Bisukan atau aktifkan suara" title="Suara (M)">
+            <svg id="iconSoundOn" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+            <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+              <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btnRestart" class="icon-btn" type="button" aria-label="Ulangi level" title="Ulangi Level (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 4v4.7h4.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Always-accessible Audio/Restart toggle on menu overlay? Kept clean in corner -->
+      <div id="menuCornerActions" class="corner-actions">
+        <button id="btnMenuMute" class="icon-btn" type="button" aria-label="Bisukan atau aktifkan suara" title="Suara (M)">
+          <svg id="iconMenuSoundOn" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+          <svg id="iconMenuSoundOff" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+            <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Title Overlay -->
+      <section id="titleOverlay" class="overlay visible" aria-label="Layar Utama">
+        <div class="panel title-panel">
+          <div class="emblem" aria-hidden="true">
+            <svg viewBox="0 0 80 80">
+              <defs>
+                <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fde5a6" />
+                  <stop offset="100%" stop-color="#d49c4f" />
+                </linearGradient>
+              </defs>
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(241,207,146,0.35)" stroke-width="1.2" stroke-dasharray="4 4" />
+              <polygon points="40,10 47,33 70,40 47,47 40,70 33,47 10,40 33,33" fill="none" stroke="url(#goldGrad)" stroke-width="1.3" opacity="0.55" />
+              <path d="M44 19a21 21 0 1 0 16.2 31.6A17.2 17.2 0 1 1 44 19Z" fill="url(#goldGrad)" />
+              <path d="M51 28L52.8 32.8L57.6 34.6L52.8 36.4L51 41.2L49.2 36.4L44.4 34.6L49.2 32.8Z" fill="#fff1c7" />
+            </svg>
+          </div>
+          <p class="eyebrow">Perjalanan Senja</p>
+          <h1 class="game-title">Langit Al-Qamar</h1>
+          <p class="subtitle">
+            Lintasi reruntuhan pirus melayang di bawah cahaya bulan sabit, balikkan gravitasi untuk menapaki lengkung langit, dan kumpulkan bola cahaya.
+          </p>
+
+          <div class="controls-strip" aria-label="Panduan Kontrol">
+            <div class="key-hint"><kbd>A</kbd><kbd>D</kbd><span>atau</span><kbd>←</kbd><kbd>→</kbd><small>Gerak</small></div>
+            <div class="key-hint"><kbd>Spasi</kbd><span>/</span><kbd>W</kbd><small>Lompat · Balik</small></div>
+            <div class="key-hint"><kbd>F</kbd><small>Balik Cepat</small></div>
+          </div>
+
+          <div class="level-select" role="group" aria-label="Pilih Level">
+            <button class="level-chip active" type="button" data-level="0">1 · Halaman Senja</button>
+            <button class="level-chip" type="button" data-level="1">2 · Lengkung Pirus</button>
+            <button class="level-chip" type="button" data-level="2">3 · Menara Al-Qamar</button>
+          </div>
+
+          <div class="action-row">
+            <button id="btnStart" class="btn-primary" type="button">Mulai Perjalanan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="levelCompleteOverlay" class="overlay" aria-label="Level Selesai">
+        <div class="panel compact-panel">
+          <div class="ornament-divider" aria-hidden="true">✦</div>
+          <p class="eyebrow">Gerbang Terbuka</p>
+          <h2 id="levelCompleteTitle" class="panel-title">Level Selesai</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Bola Cahaya</span>
+              <span id="lcOrbs" class="stat-value">0 / 0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Waktu</span>
+              <span id="lcTime" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Sisa Nyawa</span>
+              <span id="lcHearts" class="stat-value">3</span>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btnNextLevel" class="btn-primary" type="button">Level Berikutnya</button>
+            <button id="btnReplayLevel" class="btn-secondary" type="button">Ulangi Level</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="victoryOverlay" class="overlay" aria-label="Menang">
+        <div class="panel compact-panel">
+          <div class="emblem small-emblem" aria-hidden="true">
+            <svg viewBox="0 0 80 80">
+              <polygon points="40,8 48,32 72,40 48,48 40,72 32,48 8,40 32,32" fill="none" stroke="#f5d696" stroke-width="1.6" />
+              <path d="M44 19a21 21 0 1 0 16.2 31.6A17.2 17.2 0 1 1 44 19Z" fill="#f7d894" />
+            </svg>
+          </div>
+          <p class="eyebrow">Kemenangan</p>
+          <h2 class="panel-title">Cahaya Al-Qamar Utuh</h2>
+          <p class="subtitle compact-sub">
+            Sang musafir telah menaklukkan seluruh reruntuhan senja dan membawa cahaya bulan sabit menuju fajar baru.
+          </p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Total Bola</span>
+              <span id="winOrbs" class="stat-value">0 / 0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Total Waktu</span>
+              <span id="winTime" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Skor Cahaya</span>
+              <span id="winScore" class="stat-value">0</span>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btnPlayAgain" class="btn-primary" type="button">Main Lagi</button>
+            <button id="btnWinMenu" class="btn-secondary" type="button">Layar Utama</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameOverOverlay" class="overlay" aria-label="Kalah">
+        <div class="panel compact-panel">
+          <div class="ornament-divider shadow-accent" aria-hidden="true">☾</div>
+          <p class="eyebrow shadow-text">Senja Meredup</p>
+          <h2 class="panel-title">Perjalanan Terhenti</h2>
+          <p class="subtitle compact-sub">
+            Bayangan malam menghalangi langkahmu. Tenangkan hati dan coba kembali dari awal level.
+          </p>
+          <div class="stats-grid two-col">
+            <div class="stat-box">
+              <span class="stat-label">Level</span>
+              <span id="goLevel" class="stat-value">1</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Bola Cahaya</span>
+              <span id="goOrbs" class="stat-value">0 / 0</span>
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="btnRetry" class="btn-primary" type="button">Coba Lagi</button>
+            <button id="btnGoMenu" class="btn-secondary" type="button">Layar Utama</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Touch Controls for Mobile/Tablet -->
+      <div id="touchControls" class="touch-controls hidden" aria-label="Kontrol sentuh">
+        <div class="touch-group">
+          <button id="touchLeft" class="touch-btn" type="button" aria-label="Geser kiri">‹</button>
+          <button id="touchRight" class="touch-btn" type="button" aria-label="Geser kanan">›</button>
+        </div>
+        <div class="touch-group">
+          <button id="touchFlip" class="touch-btn touch-flip" type="button" aria-label="Balik gravitasi">⇅</button>
+          <button id="touchJump" class="touch-btn touch-jump" type="button" aria-label="Lompat dan balik gravitasi">▲</button>
+        </div>
+      </div>
+
+      <!-- Subtle bottom control legend during desktop play -->
+      <div id="bottomLegend" class="bottom-legend hidden" aria-hidden="true">
+        <span><kbd>A/D</kbd> Gerak</span>
+        <span><kbd>Spasi / W</kbd> Lompat · Ketuk lagi untuk balik gravitasi</span>
+        <span><kbd>F</kbd> Balik</span>
+        <span><kbd>R</kbd> Ulangi</span>
+        <span><kbd>M</kbd> Suara</span>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
