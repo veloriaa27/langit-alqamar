@@ -2,231 +2,378 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Langit Al-Qamar</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg: #07131a;
+      --panel: #0e242c;
+      --emerald: #0f766e;
+      --gold: #eab308;
+      --turquoise: #2dd4bf;
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #13313c, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+    .hud {
+      width: min(920px, 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(14, 36, 44, 0.85);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    .hud strong { color: var(--gold); }
+    .stage-wrap {
+      position: relative;
+      width: min(920px, 100%);
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(45, 212, 191, 0.35);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      background: #061017;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(6, 16, 23, 0.78);
+      backdrop-filter: blur(4px);
+    }
+    .overlay.hidden { display: none; }
+    h1 { color: var(--gold); letter-spacing: 2px; font-size: clamp(26px, 4vw, 42px); }
+    p { max-width: 540px; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
+    .btn {
+      background: linear-gradient(135deg, var(--gold), #ca8a04);
+      color: #081318;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .controls-hint { font-size: 12px; color: var(--turquoise); }
+  </style>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <main class="stage-frame" aria-label="Area permainan Langit Al-Qamar">
-      <canvas id="gameCanvas" tabindex="0" aria-label="Kanvas permainan Langit Al-Qamar"></canvas>
-
-      <!-- Minimal In-Game HUD -->
-      <header id="hud" class="hud hidden" aria-live="polite">
-        <div class="hud-left">
-          <div class="hud-pill" title="Nyawa">
-            <span id="heartsDisplay" class="hearts" aria-label="Sisa nyawa"></span>
-          </div>
-          <div class="hud-pill" title="Bola Cahaya">
-            <svg class="hud-icon icon-orb" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z" fill="currentColor" />
-            </svg>
-            <span id="orbCounter" class="hud-value">0 / 0</span>
-          </div>
-          <div class="hud-pill hud-gravity" title="Muatan Balik Gravitasi">
-            <svg id="gravityIcon" class="hud-icon icon-gravity" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3a9 9 0 1 0 8.5 11.9A7.2 7.2 0 1 1 12 3Z" fill="currentColor" />
-            </svg>
-            <span id="gravityText" class="hud-label">Gravitasi ↓</span>
-          </div>
-        </div>
-
-        <div class="hud-center">
-          <span id="levelBadge" class="level-badge">Level 1 · Halaman Senja</span>
-        </div>
-
-        <div class="hud-right">
-          <button id="btnMute" class="icon-btn" type="button" aria-label="Bisukan atau aktifkan suara" title="Suara (M)">
-            <svg id="iconSoundOn" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-            </svg>
-            <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-              <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-            </svg>
-          </button>
-          <button id="btnRestart" class="icon-btn" type="button" aria-label="Ulangi level" title="Ulangi Level (R)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M4 4v4.7h4.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- Always-accessible Audio/Restart toggle on menu overlay? Kept clean in corner -->
-      <div id="menuCornerActions" class="corner-actions">
-        <button id="btnMenuMute" class="icon-btn" type="button" aria-label="Bisukan atau aktifkan suara" title="Suara (M)">
-          <svg id="iconMenuSoundOn" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-          </svg>
-          <svg id="iconMenuSoundOff" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-            <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Title Overlay -->
-      <section id="titleOverlay" class="overlay visible" aria-label="Layar Utama">
-        <div class="panel title-panel">
-          <div class="emblem" aria-hidden="true">
-            <svg viewBox="0 0 80 80">
-              <defs>
-                <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#fde5a6" />
-                  <stop offset="100%" stop-color="#d49c4f" />
-                </linearGradient>
-              </defs>
-              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(241,207,146,0.35)" stroke-width="1.2" stroke-dasharray="4 4" />
-              <polygon points="40,10 47,33 70,40 47,47 40,70 33,47 10,40 33,33" fill="none" stroke="url(#goldGrad)" stroke-width="1.3" opacity="0.55" />
-              <path d="M44 19a21 21 0 1 0 16.2 31.6A17.2 17.2 0 1 1 44 19Z" fill="url(#goldGrad)" />
-              <path d="M51 28L52.8 32.8L57.6 34.6L52.8 36.4L51 41.2L49.2 36.4L44.4 34.6L49.2 32.8Z" fill="#fff1c7" />
-            </svg>
-          </div>
-          <p class="eyebrow">Perjalanan Senja</p>
-          <h1 class="game-title">Langit Al-Qamar</h1>
-          <p class="subtitle">
-            Lintasi reruntuhan pirus melayang di bawah cahaya bulan sabit, balikkan gravitasi untuk menapaki lengkung langit, dan kumpulkan bola cahaya.
-          </p>
-
-          <div class="controls-strip" aria-label="Panduan Kontrol">
-            <div class="key-hint"><kbd>A</kbd><kbd>D</kbd><span>atau</span><kbd>←</kbd><kbd>→</kbd><small>Gerak</small></div>
-            <div class="key-hint"><kbd>Spasi</kbd><span>/</span><kbd>W</kbd><small>Lompat · Balik</small></div>
-            <div class="key-hint"><kbd>F</kbd><small>Balik Cepat</small></div>
-          </div>
-
-          <div class="level-select" role="group" aria-label="Pilih Level">
-            <button class="level-chip active" type="button" data-level="0">1 · Halaman Senja</button>
-            <button class="level-chip" type="button" data-level="1">2 · Lengkung Pirus</button>
-            <button class="level-chip" type="button" data-level="2">3 · Menara Al-Qamar</button>
-          </div>
-
-          <div class="action-row">
-            <button id="btnStart" class="btn-primary" type="button">Mulai Perjalanan</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Level Complete Overlay -->
-      <section id="levelCompleteOverlay" class="overlay" aria-label="Level Selesai">
-        <div class="panel compact-panel">
-          <div class="ornament-divider" aria-hidden="true">✦</div>
-          <p class="eyebrow">Gerbang Terbuka</p>
-          <h2 id="levelCompleteTitle" class="panel-title">Level Selesai</h2>
-          <div class="stats-grid">
-            <div class="stat-box">
-              <span class="stat-label">Bola Cahaya</span>
-              <span id="lcOrbs" class="stat-value">0 / 0</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Waktu</span>
-              <span id="lcTime" class="stat-value">00:00</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Sisa Nyawa</span>
-              <span id="lcHearts" class="stat-value">3</span>
-            </div>
-          </div>
-          <div class="action-row">
-            <button id="btnNextLevel" class="btn-primary" type="button">Level Berikutnya</button>
-            <button id="btnReplayLevel" class="btn-secondary" type="button">Ulangi Level</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Victory Overlay -->
-      <section id="victoryOverlay" class="overlay" aria-label="Menang">
-        <div class="panel compact-panel">
-          <div class="emblem small-emblem" aria-hidden="true">
-            <svg viewBox="0 0 80 80">
-              <polygon points="40,8 48,32 72,40 48,48 40,72 32,48 8,40 32,32" fill="none" stroke="#f5d696" stroke-width="1.6" />
-              <path d="M44 19a21 21 0 1 0 16.2 31.6A17.2 17.2 0 1 1 44 19Z" fill="#f7d894" />
-            </svg>
-          </div>
-          <p class="eyebrow">Kemenangan</p>
-          <h2 class="panel-title">Cahaya Al-Qamar Utuh</h2>
-          <p class="subtitle compact-sub">
-            Sang musafir telah menaklukkan seluruh reruntuhan senja dan membawa cahaya bulan sabit menuju fajar baru.
-          </p>
-          <div class="stats-grid">
-            <div class="stat-box">
-              <span class="stat-label">Total Bola</span>
-              <span id="winOrbs" class="stat-value">0 / 0</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Total Waktu</span>
-              <span id="winTime" class="stat-value">00:00</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Skor Cahaya</span>
-              <span id="winScore" class="stat-value">0</span>
-            </div>
-          </div>
-          <div class="action-row">
-            <button id="btnPlayAgain" class="btn-primary" type="button">Main Lagi</button>
-            <button id="btnWinMenu" class="btn-secondary" type="button">Layar Utama</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Game Over Overlay -->
-      <section id="gameOverOverlay" class="overlay" aria-label="Kalah">
-        <div class="panel compact-panel">
-          <div class="ornament-divider shadow-accent" aria-hidden="true">☾</div>
-          <p class="eyebrow shadow-text">Senja Meredup</p>
-          <h2 class="panel-title">Perjalanan Terhenti</h2>
-          <p class="subtitle compact-sub">
-            Bayangan malam menghalangi langkahmu. Tenangkan hati dan coba kembali dari awal level.
-          </p>
-          <div class="stats-grid two-col">
-            <div class="stat-box">
-              <span class="stat-label">Level</span>
-              <span id="goLevel" class="stat-value">1</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Bola Cahaya</span>
-              <span id="goOrbs" class="stat-value">0 / 0</span>
-            </div>
-          </div>
-          <div class="action-row">
-            <button id="btnRetry" class="btn-primary" type="button">Coba Lagi</button>
-            <button id="btnGoMenu" class="btn-secondary" type="button">Layar Utama</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Touch Controls for Mobile/Tablet -->
-      <div id="touchControls" class="touch-controls hidden" aria-label="Kontrol sentuh">
-        <div class="touch-group">
-          <button id="touchLeft" class="touch-btn" type="button" aria-label="Geser kiri">‹</button>
-          <button id="touchRight" class="touch-btn" type="button" aria-label="Geser kanan">›</button>
-        </div>
-        <div class="touch-group">
-          <button id="touchFlip" class="touch-btn touch-flip" type="button" aria-label="Balik gravitasi">⇅</button>
-          <button id="touchJump" class="touch-btn touch-jump" type="button" aria-label="Lompat dan balik gravitasi">▲</button>
-        </div>
-      </div>
-
-      <!-- Subtle bottom control legend during desktop play -->
-      <div id="bottomLegend" class="bottom-legend hidden" aria-hidden="true">
-        <span><kbd>A/D</kbd> Gerak</span>
-        <span><kbd>Spasi / W</kbd> Lompat · Ketuk lagi untuk balik gravitasi</span>
-        <span><kbd>F</kbd> Balik</span>
-        <span><kbd>R</kbd> Ulangi</span>
-        <span><kbd>M</kbd> Suara</span>
-      </div>
-    </main>
+  <div class="hud">
+    <div>Level: <strong id="lvlText">1 / 50</strong></div>
+    <div>Cahaya: <strong id="orbText">0</strong></div>
+    <div>Gravitasi: <strong id="gravText">Bawah</strong></div>
   </div>
 
-  <script src="js/audio.js"></script>
-  <script src="js/levels.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/game.js"></script>
+  <div class="stage-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="overlay" id="menuOverlay">
+      <h1>LANGIT AL-QAMAR</h1>
+      <p>Lintasi 50 tingkat langit senja, balikkan gravitasi untuk menapaki lengkung cahaya, dan capai portal bulan di ujung tiap level.</p>
+      <button class="btn" id="startBtn" type="button">Mulai Perjalanan</button>
+      <div class="controls-hint">A/D atau Panah Kiri/Kanan: Gerak • Spasi / F / Klik: Balik Gravitasi • R: Ulang Level</div>
+    </div>
+
+    <div class="overlay hidden" id="winOverlay">
+      <h1 id="winTitle">LEVEL SELESAI</h1>
+      <p id="winDesc">Cahaya bulan menuntunmu ke tahap berikutnya.</p>
+      <button class="btn" id="nextBtn" type="button">Level Berikutnya</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const TOTAL_LEVELS = 50;
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      const menuOverlay = document.getElementById("menuOverlay");
+      const winOverlay = document.getElementById("winOverlay");
+      const startBtn = document.getElementById("startBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const lvlText = document.getElementById("lvlText");
+      const orbText = document.getElementById("orbText");
+      const gravText = document.getElementById("gravText");
+      const winTitle = document.getElementById("winTitle");
+      const winDesc = document.getElementById("winDesc");
+
+      let state = "menu"; // menu | playing | won | finished
+      let level = Number(localStorage.getItem("alqamar_level") || 1);
+      if (level < 1 || level > TOTAL_LEVELS) level = 1;
+      let orbsCollected = Number(localStorage.getItem("alqamar_orbs") || 0);
+
+      const keys = {};
+      const player = { x: 60, y: 420, w: 26, h: 26, vx: 0, vy: 0, grav: 1, onGround: false };
+      let platforms = [];
+      let hazards = [];
+      let orbs = [];
+      let portal = { x: 870, y: 240, r: 26 };
+
+      function seededRand(seed) {
+        let s = seed * 9301 + 49297;
+        return () => {
+          s = (s * 9301 + 49297) % 233280;
+          return s / 233280;
+        };
+      }
+
+      function buildLevel(lvl) {
+        const rand = seededRand(lvl * 137);
+        player.x = 55;
+        player.y = 420;
+        player.vx = 0;
+        player.vy = 0;
+        player.grav = 1;
+        player.onGround = false;
+
+        platforms = [
+          { x: 0, y: 500, w: 960, h: 40 },
+          { x: 0, y: 0, w: 960, h: 32 },
+          { x: 25, y: 455, w: 120, h: 16 }
+        ];
+
+        const count = Math.min(7, 3 + Math.floor(lvl / 8));
+        for (let i = 0; i < count; i++) {
+          const px = 180 + i * 105 + (rand() * 24 - 12);
+          const py = 110 + rand() * 320;
+          const pw = Math.max(70, 125 - Math.floor(lvl / 3));
+          platforms.push({ x: px, y: py, w: pw, h: 16 });
+        }
+
+        hazards = [];
+        const hazardCount = Math.min(6, 1 + Math.floor(lvl / 9));
+        for (let i = 0; i < hazardCount; i++) {
+          const hx = 260 + i * 115;
+          const onCeiling = i % 2 === 1;
+          hazards.push({
+            x: hx,
+            y: onCeiling ? 32 : 476,
+            w: 36,
+            h: 24,
+            onCeiling
+          });
+        }
+
+        orbs = [
+          { x: 420, y: 260, r: 10, taken: false },
+          { x: 690, y: 180, r: 10, taken: false }
+        ];
+
+        portal = {
+          x: 885,
+          y: lvl % 2 === 0 ? 110 : 420,
+          r: 26
+        };
+
+        updateHud();
+      }
+
+      function updateHud() {
+        lvlText.textContent = `${level} / ${TOTAL_LEVELS}`;
+        orbText.textContent = String(orbsCollected);
+        gravText.textContent = player.grav === 1 ? "Bawah" : "Atas";
+      }
+
+      function flipGravity() {
+        if (state !== "playing") return;
+        player.grav *= -1;
+        player.vy = 0;
+        player.onGround = false;
+        updateHud();
+      }
+
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function step() {
+        if (state === "playing") {
+          const moveSpeed = 4.2 + Math.min(2.2, level * 0.04);
+          player.vx = 0;
+          if (keys["ArrowLeft"] || keys["KeyA"]) player.vx = -moveSpeed;
+          if (keys["ArrowRight"] || keys["KeyD"]) player.vx = moveSpeed;
+
+          player.vy += 0.42 * player.grav;
+          player.vy = Math.max(-10, Math.min(10, player.vy));
+
+          player.x += player.vx;
+          player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+          player.y += player.vy;
+          player.onGround = false;
+
+          for (const p of platforms) {
+            if (rectsOverlap(player, p)) {
+              if (player.grav === 1 && player.vy >= 0) {
+                player.y = p.y - player.h;
+                player.vy = 0;
+                player.onGround = true;
+              } else if (player.grav === -1 && player.vy <= 0) {
+                player.y = p.y + p.h;
+                player.vy = 0;
+                player.onGround = true;
+              }
+            }
+          }
+
+          for (const h of hazards) {
+            if (rectsOverlap(player, h)) {
+              buildLevel(level);
+              break;
+            }
+          }
+
+          for (const o of orbs) {
+            if (!o.taken) {
+              const dx = player.x + player.w / 2 - o.x;
+              const dy = player.y + player.h / 2 - o.y;
+              if (dx * dx + dy * dy < (o.r + 16) ** 2) {
+                o.taken = true;
+                orbsCollected += 1;
+                localStorage.setItem("alqamar_orbs", String(orbsCollected));
+                updateHud();
+              }
+            }
+          }
+
+          const pdx = player.x + player.w / 2 - portal.x;
+          const pdy = player.y + player.h / 2 - portal.y;
+          if (pdx * pdx + pdy * pdy < (portal.r + 14) ** 2) {
+            if (level < TOTAL_LEVELS) {
+              state = "won";
+              winTitle.textContent = `LEVEL ${level} SELESAI`;
+              winDesc.textContent = "Siap melanjutkan ke langit berikutnya?";
+              nextBtn.textContent = "Level Berikutnya";
+              winOverlay.classList.remove("hidden");
+            } else {
+              state = "finished";
+              winTitle.textContent = "TAMAT — 50 LEVEL!";
+              winDesc.textContent = `Selamat! Kamu menamatkan Langit Al-Qamar dengan ${orbsCollected} cahaya.`;
+              nextBtn.textContent = "Main Lagi dari Level 1";
+              winOverlay.classList.remove("hidden");
+            }
+          }
+        }
+
+        draw();
+        requestAnimationFrame(step);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Bulan sabit dekorasi
+        ctx.fillStyle = "rgba(234, 179, 8, 0.22)";
+        ctx.beginPath();
+        ctx.arc(780, 95, 42, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Platform
+        ctx.fillStyle = "#0f766e";
+        for (const p of platforms) {
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+        }
+
+        // Rintangan
+        ctx.fillStyle = "#f43f5e";
+        for (const h of hazards) {
+          ctx.beginPath();
+          if (h.onCeiling) {
+            ctx.moveTo(h.x, h.y);
+            ctx.lineTo(h.x + h.w, h.y);
+            ctx.lineTo(h.x + h.w / 2, h.y + h.h);
+          } else {
+            ctx.moveTo(h.x, h.y + h.h);
+            ctx.lineTo(h.x + h.w, h.y + h.h);
+            ctx.lineTo(h.x + h.w / 2, h.y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Bola cahaya
+        ctx.fillStyle = "#2dd4bf";
+        for (const o of orbs) {
+          if (o.taken) continue;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Portal bulan
+        ctx.strokeStyle = "#eab308";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(portal.x, portal.y, portal.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pemain
+        ctx.fillStyle = "#eab308";
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+      }
+
+      startBtn.addEventListener("click", () => {
+        buildLevel(level);
+        state = "playing";
+        menuOverlay.classList.add("hidden");
+        winOverlay.classList.add("hidden");
+      });
+
+      nextBtn.addEventListener("click", () => {
+        if (state === "finished") {
+          level = 1;
+        } else {
+          level = Math.min(TOTAL_LEVELS, level + 1);
+        }
+        localStorage.setItem("alqamar_level", String(level));
+        buildLevel(level);
+        state = "playing";
+        winOverlay.classList.add("hidden");
+      });
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.code === "Space" || e.code === "KeyF") {
+          e.preventDefault();
+          flipGravity();
+        }
+        if (e.code === "KeyR" && state === "playing") {
+          buildLevel(level);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      canvas.addEventListener("pointerdown", () => {
+        flipGravity();
+      });
+
+      buildLevel(level);
+      step();
+    })();
+  </script>
 </body>
 </html>
